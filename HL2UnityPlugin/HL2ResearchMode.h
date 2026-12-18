@@ -84,6 +84,8 @@ namespace winrt::HL2UnityPlugin::implementation
 
         com_array<float> GetPointCloudBuffer();
         com_array<float> GetLongThrowPointCloudBuffer();
+        com_array<float> GetPointCloudBufferAndDepthSensorWorldPose(com_array<float>& cameraFrame);
+        com_array<uint8_t> GetLRFCameraBufferAndWorldPose(int64_t& ts_left, int64_t& ts_right, com_array<float>& cameraFrameLeft, com_array<float>& cameraFrameRight);
         com_array<float> GetCenterPoint();
         std::mutex mu;
 
@@ -133,6 +135,9 @@ namespace winrt::HL2UnityPlugin::implementation
         std::atomic_int m_RFbufferSize = 0;
         std::atomic_uint16_t m_centerDepth = 0;
         float m_centerPoint[3]{ 0,0,0 };
+        float m_depthSensorWorldPose[16]{};
+        float m_LFCameraWorldPose[16]{};
+        float m_RFCameraWorldPose[16]{};
 
         std::atomic_bool m_depthSensorLoopStarted = false;
         std::atomic_bool m_longDepthSensorLoopStarted = false;
@@ -168,6 +173,7 @@ namespace winrt::HL2UnityPlugin::implementation
         static void CamAccessOnComplete(ResearchModeSensorConsent consent);
         static void ImuAccessOnComplete(ResearchModeSensorConsent consent);
         std::string MatrixToString(DirectX::XMFLOAT4X4 mat);
+        static DirectX::XMFLOAT4X4 MatrixToUnity(DirectX::XMMATRIX mat);
         DirectX::XMFLOAT4X4 m_depthCameraPose;
         DirectX::XMMATRIX m_depthCameraPoseInvMatrix;
         DirectX::XMFLOAT4X4 m_longDepthCameraPose;

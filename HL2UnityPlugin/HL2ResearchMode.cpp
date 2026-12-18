@@ -387,6 +387,9 @@ namespace winrt::HL2UnityPlugin::implementation
 
                         memcpy(pHL2ResearchMode->m_pointCloud, pointCloud.data(), pointCloud.size() * sizeof(float));
                         pHL2ResearchMode->m_pointcloudLength = pointCloud.size();
+
+                        XMFLOAT4X4 stored = MatrixToUnity(depthToWorld);
+                        memcpy(pHL2ResearchMode->m_depthSensorWorldPose, stored.m, sizeof(stored.m));
                     }
                     
 
@@ -731,7 +734,7 @@ namespace winrt::HL2UnityPlugin::implementation
                 auto ts_right = PerceptionTimestampHelper::FromSystemRelativeTargetTime(HundredsOfNanoseconds(checkAndConvertUnsigned(timestamp_right.HostTicks)));
                 
                 // uncomment the block below if their transform is needed
-                /*auto rigToWorld_l = pHL2ResearchMode->m_locator.TryLocateAtTimestamp(ts_left, pHL2ResearchMode->m_refFrame);
+                auto rigToWorld_l = pHL2ResearchMode->m_locator.TryLocateAtTimestamp(ts_left, pHL2ResearchMode->m_refFrame);
                 auto rigToWorld_r = rigToWorld_l;
                 if (ts_left.TargetTime() != ts_right.TargetTime()) {
                     rigToWorld_r = pHL2ResearchMode->m_locator.TryLocateAtTimestamp(ts_right, pHL2ResearchMode->m_refFrame);
@@ -743,7 +746,7 @@ namespace winrt::HL2UnityPlugin::implementation
                 }
                 
                 auto LfToWorld = pHL2ResearchMode->m_LFCameraPoseInvMatrix * SpatialLocationToDxMatrix(rigToWorld_l);
-				auto RfToWorld = pHL2ResearchMode->m_RFCameraPoseInvMatrix * SpatialLocationToDxMatrix(rigToWorld_r);*/
+				auto RfToWorld = pHL2ResearchMode->m_RFCameraPoseInvMatrix * SpatialLocationToDxMatrix(rigToWorld_r);
 
                 // save data
                 {
@@ -763,6 +766,10 @@ namespace winrt::HL2UnityPlugin::implementation
 						pHL2ResearchMode->m_lastSpatialFrame.LFFrame.image = new UINT8[LFOutBufferCount];
 					}
 					memcpy(pHL2ResearchMode->m_lastSpatialFrame.LFFrame.image, pLFImage, LFOutBufferCount * sizeof(UINT8));
+                    {
+                        XMFLOAT4X4 stored = MatrixToUnity(LfToWorld);
+                        memcpy(pHL2ResearchMode->m_LFCameraWorldPose, stored.m, sizeof(stored.m));
+                    }
 
 					if (!pHL2ResearchMode->m_lastSpatialFrame.RFFrame.image)
 					{
@@ -770,6 +777,10 @@ namespace winrt::HL2UnityPlugin::implementation
 						pHL2ResearchMode->m_lastSpatialFrame.RFFrame.image = new UINT8[RFOutBufferCount];
 					}
 					memcpy(pHL2ResearchMode->m_lastSpatialFrame.RFFrame.image, pRFImage, RFOutBufferCount * sizeof(UINT8));
+                    {
+                        XMFLOAT4X4 stored = MatrixToUnity(RfToWorld);
+                        memcpy(pHL2ResearchMode->m_RFCameraWorldPose, stored.m, sizeof(stored.m));
+                    }
                 }
 				pHL2ResearchMode->m_LFImageUpdated = true;
 				pHL2ResearchMode->m_RFImageUpdated = true;
@@ -1101,6 +1112,15 @@ namespace winrt::HL2UnityPlugin::implementation
         }
         return ss.str();
     }
+
+    DirectX::XMFLOAT4X4 HL2ResearchMode::MatrixToUnity(DirectX::XMMATRIX mat)
+    {
+        XMFLOAT4X4 stored;
+        XMMATRIX reflect = XMMatrixScaling(
+            1.0f, 1.0f, -1.0f);
+        XMStoreFloat4x4(&stored, XMMatrixTranspose(mat * reflect));
+        return stored;
+    }
     
     // Stop the sensor loop and release buffer space.
     // Sensor object should be released at the end of the loop function
@@ -1353,6 +1373,30 @@ namespace winrt::HL2UnityPlugin::implementation
         return tempBuffer;
     }
 
+    com_array<uint8_t> HL2ResearchMode::GetLRFCameraBufferAndWorldPose(int64_t& ts_left, int64_t& ts_right, com_array<float>& cameraFrameLeft, com_array<float>& cameraFrameRight) 
+    {
+        std::lock_guard<std::mutex> l(mu);
+        if (!m_lastSpatialFrame.LFFrame.image || !m_lastSpatialFrame.RFFrame.image)
+        {
+            return com_array<UINT8>();
+        }
+
+        cameraFrameLeft = com_array<float>(std::move_iterator(m_LFCameraWorldPose), std::move_iterator(m_LFCameraWorldPose + 16));
+        cameraFrameRight = com_array<float>(std::move_iterator(m_RFCameraWorldPose), std::move_iterator(m_RFCameraWorldPose + 16));
+
+        UINT8* rawTempBuffer = new UINT8[m_LFbufferSize + m_RFbufferSize];
+        memcpy(rawTempBuffer, m_lastSpatialFrame.LFFrame.image, m_LFbufferSize);
+        memcpy(rawTempBuffer + m_LFbufferSize, m_lastSpatialFrame.RFFrame.image, m_RFbufferSize);
+
+        com_array<UINT8> tempBuffer = com_array<UINT8>(std::move_iterator(rawTempBuffer), std::move_iterator(rawTempBuffer + m_LFbufferSize + m_RFbufferSize));
+        ts_left = m_lastSpatialFrame.LFFrame.timestamp_ft;
+        ts_right = m_lastSpatialFrame.RFFrame.timestamp_ft;
+
+        m_LFImageUpdated = false;
+        m_RFImageUpdated = false;
+        return tempBuffer;
+    }
+
     com_array<float> HL2ResearchMode::GetAccelSample()
     {
         std::lock_guard<std::mutex> l(mu);
@@ -1422,6 +1466,19 @@ namespace winrt::HL2UnityPlugin::implementation
         };
         com_array<float> tempBuffer = com_array<float>(std::move_iterator(m_longThrowPointCloud), std::move_iterator(m_longThrowPointCloud + m_longThrowPointcloudLength));
         m_longThrowPointCloudUpdated = false;
+        return tempBuffer;
+    }
+
+    com_array<float> HL2ResearchMode::GetPointCloudBufferAndDepthSensorWorldPose(com_array<float>& cameraFrame)
+    {
+        std::lock_guard<std::mutex> l(mu);
+        if (!m_reconstructShortThrowPointCloud || m_pointcloudLength == 0)
+        {
+            return com_array<float>();
+        }
+        cameraFrame = com_array<float>(std::move_iterator(m_depthSensorWorldPose), std::move_iterator(m_depthSensorWorldPose + 16));
+        com_array<float> tempBuffer = com_array<float>(std::move_iterator(m_pointCloud), std::move_iterator(m_pointCloud + m_pointcloudLength));
+        m_pointCloudUpdated = false;
         return tempBuffer;
     }
 
