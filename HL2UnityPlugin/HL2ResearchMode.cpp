@@ -1491,6 +1491,87 @@ namespace winrt::HL2UnityPlugin::implementation
         return centerPoint;
     }
 
+    com_array<float> HL2ResearchMode::MapImagePointToDepthSensorUnitPlane(float u, float v) 
+    {
+        float uv[2] = {u, v};
+        float xy[2];
+        m_pDepthCameraSensor->MapImagePointToCameraUnitPlane(uv, xy);
+        return {xy[0], xy[1]};
+    }
+
+    com_array<float> HL2ResearchMode::MapImagePointToLFCameraUnitPlane(float u, float v) 
+    {
+        float uv[2] = {u, v};
+        float xy[2];
+        m_LFCameraSensor->MapImagePointToCameraUnitPlane(uv, xy);
+        return {xy[0], xy[1]};
+    }
+
+    com_array<float> HL2ResearchMode::MapImagePointToRFCameraUnitPlane(float u, float v) 
+    {
+        float uv[2] = {u, v};
+        float xy[2];
+        m_RFCameraSensor->MapImagePointToCameraUnitPlane(uv, xy);
+        return {xy[0], xy[1]};
+    }
+
+    com_array<float> HL2ResearchMode::MapDepthSensorSpaceToImagePoint(float x, float y) 
+    {
+        float xy[2] = {x, y};
+        float uv[2];
+        m_pDepthCameraSensor->MapCameraSpaceToImagePoint(uv, xy);
+        return {uv[0], uv[1]};
+    }
+
+    com_array<float> HL2ResearchMode::MapLFCameraSpaceToImagePoint(float x, float y) 
+    {
+        float xy[2] = {x, y};
+        float uv[2];
+        m_LFCameraSensor->MapCameraSpaceToImagePoint(uv, xy);
+        return {uv[0], uv[1]};
+    }
+
+    com_array<float> HL2ResearchMode::MapRFCameraSpaceToImagePoint(float x, float y) 
+    {
+        float xy[2] = {x, y};
+        float uv[2];
+        m_RFCameraSensor->MapCameraSpaceToImagePoint(uv, xy);
+        return {uv[0], uv[1]};
+    }
+
+    SensorResolution HL2ResearchMode::GetDepthSensorResolution()
+    {
+        return {
+            m_depthResolution.Width,
+            m_depthResolution.Height,
+            m_depthResolution.Stride,
+            m_depthResolution.BitsPerPixel,
+            m_depthResolution.BytesPerPixel
+        };
+    }
+
+    SensorResolution HL2ResearchMode::GetLFCameraResolution()
+    {
+        return {
+            m_LFResolution.Width,
+            m_LFResolution.Height,
+            m_LFResolution.Stride,
+            m_LFResolution.BitsPerPixel,
+            m_LFResolution.BytesPerPixel
+        };
+    }
+
+    SensorResolution HL2ResearchMode::GetRFCameraResolution()
+    {
+        return {
+            m_RFResolution.Width,
+            m_RFResolution.Height,
+            m_RFResolution.Stride,
+            m_RFResolution.BitsPerPixel,
+            m_RFResolution.BytesPerPixel
+        };
+    }
+
     // Set the reference coordinate system. Need to be set before the sensor loop starts; otherwise, default coordinate will be used.
     void HL2ResearchMode::SetReferenceCoordinateSystem(winrt::Windows::Perception::Spatial::SpatialCoordinateSystem refCoord)
     {

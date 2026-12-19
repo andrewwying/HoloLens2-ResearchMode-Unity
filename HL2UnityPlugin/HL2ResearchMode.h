@@ -87,6 +87,19 @@ namespace winrt::HL2UnityPlugin::implementation
         com_array<float> GetPointCloudBufferAndDepthSensorWorldPose(com_array<float>& cameraFrame);
         com_array<uint8_t> GetLRFCameraBufferAndWorldPose(int64_t& ts_left, int64_t& ts_right, com_array<float>& cameraFrameLeft, com_array<float>& cameraFrameRight);
         com_array<float> GetCenterPoint();
+
+        com_array<float> MapImagePointToDepthSensorUnitPlane(float u, float v);
+        com_array<float> MapImagePointToLFCameraUnitPlane(float u, float v);
+        com_array<float> MapImagePointToRFCameraUnitPlane(float u, float v);
+
+        com_array<float> MapDepthSensorSpaceToImagePoint(float x, float y);
+        com_array<float> MapLFCameraSpaceToImagePoint(float x, float y);
+        com_array<float> MapRFCameraSpaceToImagePoint(float x, float y);
+
+        SensorResolution GetDepthSensorResolution();
+        SensorResolution GetLFCameraResolution();
+        SensorResolution GetRFCameraResolution();
+
         std::mutex mu;
 
     private:

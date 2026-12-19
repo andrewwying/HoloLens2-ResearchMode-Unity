@@ -1,5 +1,13 @@
 namespace HL2UnityPlugin
 {
+    [version(1.0)]
+    struct SensorResolution {
+        UINT32 Width;
+        UINT32 Height;
+        UINT32 Stride;
+        UINT32 BitsPerPixel;
+        UINT32 BytesPerPixel;
+    };
     runtimeclass HL2ResearchMode
     {
         HL2ResearchMode();
@@ -73,5 +81,18 @@ namespace HL2UnityPlugin
         void SetReferenceCoordinateSystem(Windows.Perception.Spatial.SpatialCoordinateSystem refCoord);
         void SetPointCloudRoiInSpace(Single centerX, Single centerY, Single centerZ, Single boundX, Single boundY, Single boundZ);
         void SetPointCloudDepthOffset(UInt16 offset);
+
+        Single[] MapImagePointToDepthSensorUnitPlane(Single u, Single v);
+        Single[] MapImagePointToLFCameraUnitPlane(Single u, Single v);
+        Single[] MapImagePointToRFCameraUnitPlane(Single u, Single v);
+
+        Single[] MapDepthSensorSpaceToImagePoint(Single x, Single y);
+        Single[] MapLFCameraSpaceToImagePoint(Single x, Single y);
+        Single[] MapRFCameraSpaceToImagePoint(Single x, Single y);
+
+        SensorResolution GetDepthSensorResolution();
+        SensorResolution GetLFCameraResolution();
+        SensorResolution GetRFCameraResolution();
+
     }
 }
