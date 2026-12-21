@@ -1118,7 +1118,7 @@ namespace winrt::HL2UnityPlugin::implementation
         XMFLOAT4X4 stored;
         XMMATRIX reflect = XMMatrixScaling(
             1.0f, 1.0f, -1.0f);
-        XMStoreFloat4x4(&stored, XMMatrixTranspose(mat * reflect));
+        XMStoreFloat4x4(&stored, XMMatrixTranspose(reflect * mat * reflect));
         return stored;
     }
     
@@ -1570,6 +1570,35 @@ namespace winrt::HL2UnityPlugin::implementation
             m_RFResolution.BitsPerPixel,
             m_RFResolution.BytesPerPixel
         };
+    }
+
+    com_array<float> HL2ResearchMode::GetDepthExtrinsics() 
+    {
+        XMFLOAT4X4 mat = MatrixToUnity(XMMatrixTranspose(m_depthCameraPoseInvMatrix));
+
+        com_array<float> arr(16);
+        std::memcpy(arr.data(), mat.m, sizeof(mat.m));
+
+        return arr;
+    }
+
+    com_array<float> HL2ResearchMode::GetLFExtrinsics() 
+    {
+        XMFLOAT4X4 mat = MatrixToUnity(XMMatrixTranspose(m_LFCameraPoseInvMatrix));
+
+        com_array<float> arr(16);
+        std::memcpy(arr.data(), mat.m, sizeof(mat.m));
+
+        return arr;
+    }
+
+    com_array<float> HL2ResearchMode::GetRFExtrinsics() {
+        XMFLOAT4X4 mat = MatrixToUnity(XMMatrixTranspose(m_RFCameraPoseInvMatrix));
+
+        com_array<float> arr(16);
+        std::memcpy(arr.data(), mat.m, sizeof(mat.m));
+
+        return arr;
     }
 
     // Set the reference coordinate system. Need to be set before the sensor loop starts; otherwise, default coordinate will be used.

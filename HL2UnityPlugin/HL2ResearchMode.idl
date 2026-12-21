@@ -25,8 +25,8 @@ namespace HL2UnityPlugin
         UInt8[] GetLongDepthMapTextureBuffer();
         Single[] GetLongThrowPointCloudBuffer();
 
-        Single[] GetPointCloudBufferAndDepthSensorWorldPose(out Single[] cameraFrame);
-        UInt8[] GetLRFCameraBufferAndWorldPose(out Int64 ts_left, out Int64 ts_right, out Single[] cameraFrameLeft, out Single[] cameraFrameRight);
+        Single[] GetPointCloudBufferAndDepthSensorWorldPose(out Single[] cameraWorldPose);
+        UInt8[] GetLRFCameraBufferAndWorldPose(out Int64 ts_left, out Int64 ts_right, out Single[] cameraLeftWorldPose, out Single[] cameraRightWorldPose);
 
         UInt8[] GetLFCameraBuffer(out Int64 ts);
         UInt8[] GetRFCameraBuffer(out Int64 ts);
@@ -93,6 +93,10 @@ namespace HL2UnityPlugin
         SensorResolution GetDepthSensorResolution();
         SensorResolution GetLFCameraResolution();
         SensorResolution GetRFCameraResolution();
+
+        Single[] GetDepthExtrinsics();
+		Single[] GetLFExtrinsics();
+		Single[] GetRFExtrinsics();
 
     }
 }
