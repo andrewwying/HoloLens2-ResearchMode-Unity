@@ -1519,7 +1519,7 @@ namespace winrt::HL2UnityPlugin::implementation
     {
         float xy[2] = {x, y};
         float uv[2];
-        m_pDepthCameraSensor->MapCameraSpaceToImagePoint(uv, xy);
+        m_pDepthCameraSensor->MapCameraSpaceToImagePoint(xy, uv);
         return {uv[0], uv[1]};
     }
 
@@ -1527,7 +1527,7 @@ namespace winrt::HL2UnityPlugin::implementation
     {
         float xy[2] = {x, y};
         float uv[2];
-        m_LFCameraSensor->MapCameraSpaceToImagePoint(uv, xy);
+        m_LFCameraSensor->MapCameraSpaceToImagePoint(xy, uv);
         return {uv[0], uv[1]};
     }
 
@@ -1535,7 +1535,7 @@ namespace winrt::HL2UnityPlugin::implementation
     {
         float xy[2] = {x, y};
         float uv[2];
-        m_RFCameraSensor->MapCameraSpaceToImagePoint(uv, xy);
+        m_RFCameraSensor->MapCameraSpaceToImagePoint(xy, uv);
         return {uv[0], uv[1]};
     }
 
